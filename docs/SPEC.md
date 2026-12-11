@@ -107,7 +107,7 @@ Main users are **scientists**: nuclear physicists and data evaluators.
 | NFR-7 | Tests | 100 % line coverage on all library crates, enforced in CI. Unit tests for every public function. Every physics result is tested against an independent reference (analytic limit, conservation law, sum rule, published value) with the source cited in the test |
 | NFR-8 | Docs | CLI reference, Python API docs, one physics page per model with equations and references |
 | NFR-9 | Format independence | No physics crate depends on any data or library format |
-| NFR-10 | Licence | MIT or Apache-2.0. Every data source has a recorded licence |
+| NFR-10 | Licence | MIT. Every data source has a recorded licence |
 
 ## 6. Architecture
 
@@ -313,6 +313,7 @@ GPU backend would be a large cost for a team of 3.
 | 4 | Team | 3 people, dedicated |
 | 5 | Users | Scientists; CLI first, Python bindings |
 | 6 | Performance | MPI task farm + threads. Emulators for UQ and calibration. No GPU in v1; revisit after profiling |
+| 7 | Licence | MIT |
 
 ## 11. Open questions
 
