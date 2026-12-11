@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/nuc-core", "crates/nuc-cli"]
+members = ["crates/nuc-core", "crates/nuc-ld", "crates/nuc-cli"]
 
 [workspace.package]
 version = "0.1.0"
@@ -12,6 +12,7 @@ publish = false
 
 [workspace.dependencies]
 nuc-core = { path = "crates/nuc-core" }
+nuc-ld = { path = "crates/nuc-ld" }
 clap = { version = "4", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

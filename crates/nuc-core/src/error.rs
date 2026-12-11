@@ -48,6 +48,61 @@ pub enum CoreError {
         /// Standard deviation.
         std_dev: f64,
     },
+
+    /// Two items in a collection that must have unique names have the same name.
+    #[error("duplicate {what} name '{name}'")]
+    DuplicateName {
+        /// What kind of item, e.g. `"parameter"` or `"model"`.
+        what: &'static str,
+        /// The repeated name.
+        name: String,
+    },
+
+    /// A parameter that a model needs is not given.
+    #[error("model '{model}' needs parameter '{name}'")]
+    MissingParameter {
+        /// Model identifier.
+        model: &'static str,
+        /// Name of the missing parameter.
+        name: &'static str,
+    },
+
+    /// A parameter is given that the model does not know.
+    #[error("model '{model}' has no parameter '{name}' (valid: {valid})")]
+    UnknownParameter {
+        /// Model identifier.
+        model: &'static str,
+        /// The unknown name.
+        name: String,
+        /// The valid names, comma-separated.
+        valid: String,
+    },
+
+    /// A parameter has the wrong unit.
+    #[error("parameter '{name}' of model '{model}' must be in '{expected}', not '{found}'")]
+    ParameterUnit {
+        /// Model identifier.
+        model: &'static str,
+        /// Parameter name.
+        name: &'static str,
+        /// The unit the model uses.
+        expected: &'static str,
+        /// The unit given.
+        found: String,
+    },
+
+    /// A parameter value is outside its physical range.
+    #[error("parameter '{name}' of model '{model}' = {value} is not valid: {reason}")]
+    InvalidParameter {
+        /// Model identifier.
+        model: &'static str,
+        /// Parameter name.
+        name: &'static str,
+        /// The bad value.
+        value: f64,
+        /// The rule the value breaks, e.g. `"must be > 0"`.
+        reason: &'static str,
+    },
 }
 
 #[cfg(test)]
@@ -70,6 +125,46 @@ mod tests {
                     std_dev: -1.0,
                 },
                 "-1",
+            ),
+            (
+                CoreError::DuplicateName {
+                    what: "parameter",
+                    name: "T".into(),
+                },
+                "duplicate parameter name 'T'",
+            ),
+            (
+                CoreError::MissingParameter {
+                    model: "ctm",
+                    name: "T",
+                },
+                "'ctm' needs parameter 'T'",
+            ),
+            (
+                CoreError::UnknownParameter {
+                    model: "ctm",
+                    name: "Tx".into(),
+                    valid: "T, E0".into(),
+                },
+                "no parameter 'Tx' (valid: T, E0)",
+            ),
+            (
+                CoreError::ParameterUnit {
+                    model: "ctm",
+                    name: "T",
+                    expected: "MeV",
+                    found: "keV".into(),
+                },
+                "in 'MeV', not 'keV'",
+            ),
+            (
+                CoreError::InvalidParameter {
+                    model: "ctm",
+                    name: "T",
+                    value: -1.0,
+                    reason: "must be > 0",
+                },
+                "= -1 is not valid: must be > 0",
             ),
         ];
         for (err, needle) in cases {

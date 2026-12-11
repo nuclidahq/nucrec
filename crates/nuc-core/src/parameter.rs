@@ -135,6 +135,75 @@ impl fmt::Display for Parameter {
     }
 }
 
+/// The parameters of one model instance, with unique names, in a fixed order.
+///
+/// A model is built from a `ParameterSet` and never changes it. For uncertainty quantification a
+/// sampler makes a new `ParameterSet` and builds a new model from it (see ADR 0007).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(try_from = "Vec<Parameter>", into = "Vec<Parameter>")]
+pub struct ParameterSet {
+    items: Vec<Parameter>,
+}
+
+impl ParameterSet {
+    /// A set from a list of parameters. The order is kept.
+    ///
+    /// # Errors
+    /// [`CoreError::DuplicateName`] if two parameters have the same name.
+    pub fn new(items: Vec<Parameter>) -> Result<Self, CoreError> {
+        for (i, p) in items.iter().enumerate() {
+            if items[..i].iter().any(|q| q.name == p.name) {
+                return Err(CoreError::DuplicateName {
+                    what: "parameter",
+                    name: p.name.clone(),
+                });
+            }
+        }
+        Ok(Self { items })
+    }
+
+    /// The parameter with this name, if there is one.
+    pub fn get(&self, name: &str) -> Option<&Parameter> {
+        self.items.iter().find(|p| p.name == name)
+    }
+
+    /// The parameters in their order.
+    pub fn iter(&self) -> std::slice::Iter<'_, Parameter> {
+        self.items.iter()
+    }
+
+    /// Number of parameters.
+    pub fn len(&self) -> usize {
+        self.items.len()
+    }
+
+    /// True if there are no parameters.
+    pub fn is_empty(&self) -> bool {
+        self.items.is_empty()
+    }
+}
+
+impl TryFrom<Vec<Parameter>> for ParameterSet {
+    type Error = CoreError;
+    fn try_from(items: Vec<Parameter>) -> Result<Self, Self::Error> {
+        Self::new(items)
+    }
+}
+
+impl From<ParameterSet> for Vec<Parameter> {
+    fn from(set: ParameterSet) -> Self {
+        set.items
+    }
+}
+
+impl<'a> IntoIterator for &'a ParameterSet {
+    type Item = &'a Parameter;
+    type IntoIter = std::slice::Iter<'a, Parameter>;
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter()
+    }
+}
+
 #[cfg(test)]
 #[allow(clippy::float_cmp)] // exact values (stored constants, exact unit factors) are compared exactly
 mod tests {
@@ -219,5 +288,48 @@ mod tests {
 
         let bad = r#"{"value": 1.0, "std_dev": -1.0}"#;
         assert!(serde_json::from_str::<Uncertain>(bad).is_err());
+    }
+
+    fn param(name: &str, v: f64) -> Parameter {
+        Parameter::new(name, Uncertain::exact(v).unwrap(), "MeV", "test")
+    }
+
+    #[test]
+    fn parameter_set_keeps_order_and_finds_by_name() {
+        let set = ParameterSet::new(vec![param("b", 2.0), param("a", 1.0)]).unwrap();
+        assert_eq!(set.len(), 2);
+        assert!(!set.is_empty());
+        let names: Vec<_> = set.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, ["b", "a"]);
+        let names: Vec<_> = (&set).into_iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, ["b", "a"]);
+        assert_eq!(set.get("a").unwrap().value.value(), 1.0);
+        assert!(set.get("c").is_none());
+        assert!(ParameterSet::default().is_empty());
+    }
+
+    #[test]
+    fn parameter_set_rejects_duplicates() {
+        let err =
+            ParameterSet::new(vec![param("a", 1.0), param("b", 1.0), param("a", 2.0)]).unwrap_err();
+        assert_eq!(
+            err,
+            CoreError::DuplicateName {
+                what: "parameter",
+                name: "a".into()
+            }
+        );
+    }
+
+    #[test]
+    fn parameter_set_serde_round_trip_and_validation() {
+        let set = ParameterSet::new(vec![param("a", 1.0), param("b", 2.0)]).unwrap();
+        let json = serde_json::to_string(&set).unwrap();
+        assert!(json.starts_with('['));
+        let back: ParameterSet = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, set);
+
+        let dup = json.replace("\"b\"", "\"a\"");
+        assert!(serde_json::from_str::<ParameterSet>(&dup).is_err());
     }
 }
