@@ -27,3 +27,7 @@ cargo run -p nuc-cli -- particles --json
 - [Delivery plan](docs/PLAN.md)
 - [Architecture decisions](docs/adr/README.md)
 - [Contributing](CONTRIBUTING.md)
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
