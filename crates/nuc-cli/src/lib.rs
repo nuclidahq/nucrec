@@ -4,7 +4,7 @@
 //! tested without starting a process.
 
 use clap::{Parser, Subcommand};
-use nuc_core::{CoreError, Nuclide, Particle, constants};
+use nuc_core::{Catalog, CoreError, Nuclide, Particle, constants};
 use serde::Serialize;
 use std::ffi::OsString;
 use std::io::{self, Write};
@@ -20,6 +20,14 @@ pub enum CliError {
     /// Bad user input value.
     #[error(transparent)]
     Core(#[from] CoreError),
+    /// No model has this id.
+    #[error("unknown model '{id}' (valid: {valid})")]
+    UnknownModel {
+        /// The id given.
+        id: String,
+        /// The valid ids, comma-separated.
+        valid: String,
+    },
     /// Output could not be written.
     #[error("cannot write output: {0}")]
     Io(#[from] io::Error),
@@ -49,6 +57,11 @@ enum Command {
     Particles,
     /// List the physical constants used (CODATA 2022).
     Constants,
+    /// List the available physics models and their parameters.
+    Models {
+        /// Show only this model (by id, e.g. ctm).
+        id: Option<String>,
+    },
 }
 
 #[derive(Debug, Serialize)]
@@ -96,7 +109,40 @@ where
         Command::Info { nuclides } => info(&nuclides, cli.json, out),
         Command::Particles => particles(cli.json, out),
         Command::Constants => constants_table(cli.json, out),
+        Command::Models { id } => models(id.as_deref(), cli.json, out),
     }
+}
+
+/// All models of all model crates. Each crate lists its own models (open for extension).
+fn catalog() -> Catalog {
+    // Ids are unique: a unit test checks it.
+    Catalog::new(nuc_ld::MODELS).expect("model ids are unique")
+}
+
+fn models<W: Write>(id: Option<&str>, json: bool, out: &mut W) -> Result<(), CliError> {
+    use std::fmt::Write as _;
+    let catalog = catalog();
+    let selected: Vec<_> = match id {
+        Some(id) => vec![catalog.get(id).ok_or_else(|| CliError::UnknownModel {
+            id: id.to_owned(),
+            valid: catalog.iter().map(|m| m.id).collect::<Vec<_>>().join(", "),
+        })?],
+        None => catalog.iter().collect(),
+    };
+    if json {
+        return write_json(&selected, out);
+    }
+    // Writing to a String can not fail.
+    let mut text = String::new();
+    for m in selected {
+        writeln!(text, "{} ({}): {}", m.id, m.kind, m.name).expect("String write");
+        writeln!(text, "  reference: {}", m.reference).expect("String write");
+        for p in m.parameters {
+            let unit = if p.unit.is_empty() { "-" } else { p.unit };
+            writeln!(text, "  {:<10} [{unit}] {}", p.name, p.description).expect("String write");
+        }
+    }
+    write_text(&text, out)
 }
 
 fn info<W: Write>(names: &[String], json: bool, out: &mut W) -> Result<(), CliError> {
@@ -376,6 +422,7 @@ mod tests {
             vec!["nuclide", "particles"],
             vec!["nuclide", "constants"],
             vec!["nuclide", "--json", "particles"],
+            vec!["nuclide", "models"],
         ];
         for args in commands {
             for fail_on_write in [true, false] {
@@ -385,5 +432,41 @@ mod tests {
                 assert!(err.to_string().contains("cannot write output"));
             }
         }
+    }
+
+    #[test]
+    fn catalog_ids_are_unique() {
+        assert_eq!(catalog().len(), nuc_ld::MODELS.len());
+    }
+
+    #[test]
+    fn models_text() {
+        let text = run_ok(&["models"]);
+        assert!(text.starts_with("ctm (level-density): Constant-temperature model\n"));
+        assert!(text.contains("reference: A. Gilbert and A. G. W. Cameron"));
+        assert!(text.contains("  T          [MeV] nuclear temperature\n"));
+        assert!(text.contains("  sigma2     [-] spin cut-off parameter squared\n"));
+        assert_eq!(run_ok(&["models", "ctm"]), text);
+    }
+
+    #[test]
+    fn models_json() {
+        let v: serde_json::Value = serde_json::from_str(&run_ok(&["models", "--json"])).unwrap();
+        let ctm = v
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|m| m["id"] == "ctm")
+            .unwrap();
+        assert_eq!(ctm["kind"], "level-density");
+        assert_eq!(ctm["parameters"][0]["name"], "T");
+        assert_eq!(ctm["parameters"][0]["unit"], "MeV");
+    }
+
+    #[test]
+    fn unknown_model_lists_valid_ids() {
+        let err = run_err(&["models", "xyz"]);
+        assert!(matches!(err, CliError::UnknownModel { .. }));
+        assert_eq!(err.to_string(), "unknown model 'xyz' (valid: ctm)");
     }
 }

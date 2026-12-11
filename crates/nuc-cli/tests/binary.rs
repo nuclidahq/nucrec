@@ -35,3 +35,10 @@ fn bad_input_exits_with_one_and_message_on_stderr() {
     assert_eq!(out.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&out.stderr).contains("A = 20"));
 }
+
+#[test]
+fn unknown_model_exits_with_one_and_lists_valid_ids() {
+    let out = nuclide(&["models", "nope"]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("valid: ctm"));
+}

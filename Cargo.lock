@@ -128,6 +128,7 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "nuc-core",
+ "nuc-ld",
  "serde",
  "serde_json",
  "thiserror",
@@ -140,6 +141,13 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror",
+]
+
+[[package]]
+name = "nuc-ld"
+version = "0.1.0"
+dependencies = [
+ "nuc-core",
 ]
 
 [[package]]
