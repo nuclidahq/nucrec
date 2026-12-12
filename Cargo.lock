@@ -282,6 +282,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "nuc-numerics"
+version = "0.1.0"
+dependencies = [
+ "criterion",
+]
+
+[[package]]
 name = "nuc-py"
 version = "0.1.0"
 dependencies = [

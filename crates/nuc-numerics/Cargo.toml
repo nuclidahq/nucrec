@@ -1,0 +1,21 @@
+[package]
+name = "nuc-numerics"
+description = "Numerical methods for nucrec: angular-momentum coupling, special functions and quadrature."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+criterion.workspace = true
+
+[[bench]]
+name = "numerics"
+harness = false
