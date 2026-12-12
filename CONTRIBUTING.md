@@ -19,7 +19,7 @@ cargo fmt --all --check
 ```
 
 ```bash
-cargo clippy --workspace --all-targets -- -D warnings
+cargo clippy --workspace --all-targets --all-features -- -D warnings
 ```
 
 ```bash
@@ -27,5 +27,24 @@ cargo test --workspace
 ```
 
 ```bash
-cargo llvm-cov --workspace --ignore-filename-regex 'main\.rs$' --fail-under-lines 100 --fail-under-functions 100
+cargo bench --workspace --benches -- --test
+```
+
+Python bindings, in a virtual environment with `maturin` and `pytest`:
+
+```bash
+maturin develop -m crates/nuc-py/Cargo.toml && pytest crates/nuc-py/tests
+```
+
+Coverage of Rust and Python tests together (as in CI, `.github/workflows/ci.yml`):
+
+```bash
+source <(cargo llvm-cov show-env --export-prefix)
+cargo llvm-cov clean --workspace
+cargo test --workspace
+maturin develop -m crates/nuc-py/Cargo.toml
+pytest crates/nuc-py/tests
+cargo llvm-cov report --ignore-filename-regex '(main\.rs|nuc-py/)' --fail-under-lines 100 --fail-under-functions 100
+cargo llvm-cov report --ignore-filename-regex 'main\.rs$' --lcov --output-path lcov.info
+python scripts/check_py_coverage.py lcov.info crates/nuc-py/src
 ```

@@ -85,14 +85,6 @@ struct ParticleInfo {
     mass_mev: f64,
 }
 
-#[derive(Debug, Serialize)]
-struct ConstantInfo {
-    name: &'static str,
-    value: f64,
-    uncertainty: f64,
-    unit: &'static str,
-}
-
 /// Run the command line given by `args` (the first item is the program name) and write the
 /// result to `out`.
 ///
@@ -206,75 +198,7 @@ fn particles<W: Write>(json: bool, out: &mut W) -> Result<(), CliError> {
 }
 
 fn constants_table<W: Write>(json: bool, out: &mut W) -> Result<(), CliError> {
-    use constants as c;
-    let table = [
-        ("hbar c", c::HBAR_C_MEV_FM, 0.0, "MeV fm"),
-        (
-            "fine-structure constant",
-            c::FINE_STRUCTURE,
-            c::FINE_STRUCTURE_UNC,
-            "",
-        ),
-        ("e^2/(4 pi eps0)", c::COULOMB_MEV_FM, 0.0, "MeV fm"),
-        ("Boltzmann constant", c::BOLTZMANN_MEV_PER_K, 0.0, "MeV/K"),
-        (
-            "atomic mass unit",
-            c::ATOMIC_MASS_UNIT_MEV,
-            c::ATOMIC_MASS_UNIT_MEV_UNC,
-            "MeV",
-        ),
-        (
-            "electron mass",
-            c::ELECTRON_MASS_MEV,
-            c::ELECTRON_MASS_MEV_UNC,
-            "MeV",
-        ),
-        (
-            "neutron mass",
-            c::NEUTRON_MASS_MEV,
-            c::NEUTRON_MASS_MEV_UNC,
-            "MeV",
-        ),
-        (
-            "proton mass",
-            c::PROTON_MASS_MEV,
-            c::PROTON_MASS_MEV_UNC,
-            "MeV",
-        ),
-        (
-            "deuteron mass",
-            c::DEUTERON_MASS_MEV,
-            c::DEUTERON_MASS_MEV_UNC,
-            "MeV",
-        ),
-        (
-            "triton mass",
-            c::TRITON_MASS_MEV,
-            c::TRITON_MASS_MEV_UNC,
-            "MeV",
-        ),
-        (
-            "helion mass",
-            c::HELION_MASS_MEV,
-            c::HELION_MASS_MEV_UNC,
-            "MeV",
-        ),
-        (
-            "alpha mass",
-            c::ALPHA_MASS_MEV,
-            c::ALPHA_MASS_MEV_UNC,
-            "MeV",
-        ),
-    ];
-    let infos: Vec<_> = table
-        .iter()
-        .map(|&(name, value, uncertainty, unit)| ConstantInfo {
-            name,
-            value,
-            uncertainty,
-            unit,
-        })
-        .collect();
+    let infos = constants::TABLE;
     if json {
         return write_json(&infos, out);
     }
