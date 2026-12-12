@@ -267,6 +267,8 @@ GPU backend would be a large cost for a team of 3.
 
 ### 7.2 Sources (to confirm in Phase 0)
 
+Access, terms of use and their status for each source: [Data sources](data-sources.md).
+
 | Quantity | Primary source | Theory fallback |
 |---|---|---|
 | Masses | AME (Atomic Mass Evaluation) | Mass model (e.g. HFB / BSkG tables or a built-in macroscopic–microscopic model) |

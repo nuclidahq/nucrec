@@ -48,3 +48,15 @@ cargo llvm-cov report --ignore-filename-regex '(main\.rs|nuc-py/)' --fail-under-
 cargo llvm-cov report --ignore-filename-regex 'main\.rs$' --lcov --output-path lcov.info
 python scripts/check_py_coverage.py lcov.info crates/nuc-py/src
 ```
+
+Documentation site (needs `mdbook` 0.5.4, see ADR 0014):
+
+```bash
+cargo doc --workspace --no-deps && mdbook build docs
+```
+
+```bash
+mkdir -p target/book/api && cp -r target/doc/. target/book/api/ && python scripts/check_book_links.py target/book
+```
+
+A new model also needs its physics page in `docs/physics/` and a line in `docs/physics/README.md`.
