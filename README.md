@@ -38,6 +38,7 @@ print(ctm.total(5.0))  # level density at Ex = 5 MeV, in 1/MeV
 | Path | Content |
 |---|---|
 | `crates/nuc-core` | Units, CODATA 2022 constants, elements, nuclides, particles, spin/parity, parameters with uncertainty, model metadata and catalog |
+| `crates/nuc-numerics` | Wigner 3j/6j, Clebsch–Gordan and Racah coefficients, Legendre polynomials, Gauss–Legendre quadrature |
 | `crates/nuc-ld` | `LevelDensity` trait, its contract tests, constant-temperature model |
 | `crates/nuc-cli` | The `nuclide` command |
 | `crates/nuc-py` | Python package `nucrec` (PyO3, maturin) |

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/nuc-core", "crates/nuc-ld", "crates/nuc-cli", "crates/nuc-py"]
+members = ["crates/nuc-core", "crates/nuc-numerics", "crates/nuc-ld", "crates/nuc-cli", "crates/nuc-py"]
 
 [workspace.package]
 version = "0.1.0"

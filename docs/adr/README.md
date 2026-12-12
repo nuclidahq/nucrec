@@ -19,3 +19,4 @@ An accepted ADR is not edited; a new ADR supersedes it.
 | [0012](0012-model-traits-and-catalog.md) | Physics model traits, contract tests and the model catalog | Accepted |
 | [0013](0013-python-bindings.md) | Python bindings | Accepted |
 | [0014](0014-documentation-site.md) | Documentation site | Accepted |
+| [0015](0015-numerics-crate.md) | Numerics crate | Accepted |

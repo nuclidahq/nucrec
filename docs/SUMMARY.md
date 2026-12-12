@@ -28,5 +28,6 @@
   - [0012 Model traits, contract tests and catalog](adr/0012-model-traits-and-catalog.md)
   - [0013 Python bindings](adr/0013-python-bindings.md)
   - [0014 Documentation site](adr/0014-documentation-site.md)
+  - [0015 Numerics crate](adr/0015-numerics-crate.md)
 - [Contributing](contributing.md)
 - [API reference (Rust)](api.md)
