@@ -46,9 +46,9 @@ impl Uncertain {
     /// A value with a relative standard uncertainty (e.g. 0.05 for 5 %).
     ///
     /// # Errors
-    /// [`CoreError::InvalidUncertainty`] if the result is not valid.
+    /// [`CoreError::InvalidUncertainty`] if the result is not valid or `relative` < 0.
     pub fn with_relative(value: f64, relative: f64) -> Result<Self, CoreError> {
-        Self::new(value, (value * relative).abs())
+        Self::new(value, value.abs() * relative)
     }
 
     /// An exact value (zero uncertainty).
@@ -241,6 +241,7 @@ mod tests {
         }
         assert!(Uncertain::exact(f64::NAN).is_err());
         assert!(Uncertain::with_relative(1.0, f64::NAN).is_err());
+        assert!(Uncertain::with_relative(1.0, -0.1).is_err());
     }
 
     #[test]

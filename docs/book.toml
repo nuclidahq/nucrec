@@ -1,0 +1,17 @@
+[book]
+title = "nucrec"
+description = "A modern nuclear reaction code: specification, physics, decisions and API"
+language = "en"
+src = "."
+
+[build]
+build-dir = "../target/book"
+create-missing = false
+# Keep README.md as README.html, so that links that work on GitHub also work on the site.
+use-default-preprocessors = false
+
+[preprocessor.links]
+
+[output.html]
+mathjax-support = true
+git-repository-url = "https://github.com/nuclidahq/nucrec"

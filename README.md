@@ -41,11 +41,13 @@ print(ctm.total(5.0))  # level density at Ex = 5 MeV, in 1/MeV
 | `crates/nuc-ld` | `LevelDensity` trait, its contract tests, constant-temperature model |
 | `crates/nuc-cli` | The `nuclide` command |
 | `crates/nuc-py` | Python package `nucrec` (PyO3, maturin) |
-| `scripts/` | Development tools (Python-binding coverage gate) |
-| `docs/` | Specification, plan, architecture decision records |
+| `scripts/` | Development tools (Python-binding coverage gate, docs link check) |
+| `docs/` | Documentation site (mdBook): physics pages, specification, plan, data sources, architecture decision records |
 
 - [Specification](docs/SPEC.md)
 - [Delivery plan](docs/PLAN.md)
+- [Physics models](docs/physics/README.md)
+- [Data sources](docs/data-sources.md)
 - [Architecture decisions](docs/adr/README.md)
 - [Contributing](CONTRIBUTING.md)
 

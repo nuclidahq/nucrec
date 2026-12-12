@@ -4,7 +4,9 @@
 //! Constants: 2022*, <https://physics.nist.gov/cuu/Constants/>.
 //!
 //! Each constant `X` with an uncertainty has a companion `X_UNC` that holds its standard
-//! uncertainty in the same unit. Constants without `_UNC` are exact in the SI.
+//! uncertainty in the same unit. Constants without `_UNC` are exact in the SI, except the
+//! masses in u (`*_MASS_U`): their relative uncertainties are below 10⁻¹⁰ (CODATA 2022),
+//! far below that of m_u c², so only the MeV values carry one.
 //!
 //! Masses are rest-mass energies of the **bare** particles (nuclei, not neutral atoms).
 
@@ -31,6 +33,8 @@ pub const FINE_STRUCTURE_UNC: f64 = 0.000_000_001_1e-3;
 
 /// Coulomb constant e²/(4πε₀) = αħc, in MeV fm.
 pub const COULOMB_MEV_FM: f64 = FINE_STRUCTURE * HBAR_C_MEV_FM;
+/// Standard uncertainty of [`COULOMB_MEV_FM`]. ħc is exact, so all of it comes from α.
+pub const COULOMB_MEV_FM_UNC: f64 = COULOMB_MEV_FM * (FINE_STRUCTURE_UNC / FINE_STRUCTURE);
 
 /// Atomic mass constant energy equivalent m_u c², MeV.
 pub const ATOMIC_MASS_UNIT_MEV: f64 = 931.494_103_72;
@@ -118,7 +122,12 @@ pub static TABLE: &[NamedConstant] = &[
         FINE_STRUCTURE_UNC,
         "",
     ),
-    named!("e^2/(4 pi eps0)", COULOMB_MEV_FM, 0.0, "MeV fm"),
+    named!(
+        "e^2/(4 pi eps0)",
+        COULOMB_MEV_FM,
+        COULOMB_MEV_FM_UNC,
+        "MeV fm"
+    ),
     named!("Boltzmann constant", BOLTZMANN_MEV_PER_K, 0.0, "MeV/K"),
     named!(
         "atomic mass unit",
@@ -181,6 +190,12 @@ mod tests {
         assert_close(COULOMB_MEV_FM, 1.439_964_5, 1.0e-7);
         // Independent check from 1/α = 137.035 999 177 (CODATA 2022).
         assert_close(1.0 / FINE_STRUCTURE, 137.035_999_177, 1.0e-8);
+        // CODATA 2022 gives α a relative standard uncertainty of 1.6 × 10⁻¹⁰, and ħc is
+        // exact, so e²/(4πε₀) has the same relative uncertainty.
+        let rel = COULOMB_MEV_FM_UNC / COULOMB_MEV_FM;
+        assert!((1.4e-10..1.7e-10).contains(&rel), "{rel}");
+        let row = TABLE.iter().find(|c| c.name == "e^2/(4 pi eps0)").unwrap();
+        assert!(row.uncertainty > 0.0);
     }
 
     #[test]

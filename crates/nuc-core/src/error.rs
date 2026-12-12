@@ -11,8 +11,12 @@ pub enum CoreError {
     #[error("atomic number Z = {0} is not in the range 1..=118")]
     InvalidAtomicNumber(u32),
 
-    /// The mass number is zero or smaller than the atomic number.
-    #[error("mass number A = {a} is not valid for Z = {z} (need A >= Z and A >= 1)")]
+    /// The mass number is smaller than the atomic number, or larger than
+    /// [`MAX_MASS_NUMBER`](crate::nuclide::MAX_MASS_NUMBER).
+    #[error(
+        "mass number A = {a} is not valid for Z = {z} (need Z <= A <= {max})",
+        max = crate::nuclide::MAX_MASS_NUMBER
+    )]
     InvalidMassNumber {
         /// Atomic number.
         z: u32,
@@ -21,7 +25,7 @@ pub enum CoreError {
     },
 
     /// The isomer number is larger than the supported maximum.
-    #[error("isomer number {0} is larger than the maximum of 9")]
+    #[error("isomer number {0} is larger than the maximum of {max}", max = crate::nuclide::MAX_ISOMER)]
     InvalidIsomer(u32),
 
     /// The text is not a known element symbol.
@@ -114,7 +118,14 @@ mod tests {
         let cases = [
             (CoreError::InvalidAtomicNumber(0), "Z = 0"),
             (CoreError::InvalidMassNumber { z: 26, a: 20 }, "A = 20"),
-            (CoreError::InvalidIsomer(12), "12"),
+            (
+                CoreError::InvalidIsomer(12),
+                "12 is larger than the maximum of 9",
+            ),
+            (
+                CoreError::InvalidMassNumber { z: 1, a: 501 },
+                "need Z <= A <= 500",
+            ),
             (CoreError::UnknownElement("Xx".into()), "'Xx'"),
             (CoreError::InvalidNuclide("Fe".into()), "'Fe'"),
             (CoreError::UnknownParticle("q".into()), "'q'"),
