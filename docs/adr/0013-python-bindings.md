@@ -20,9 +20,9 @@ stay thin so that the physics is tested once in Rust, and keep the 100 % coverag
 - **Tests and coverage.** `nuc-py` has no Rust tests (`test = false`); it is tested from Python
   (`crates/nuc-py/tests`, pytest). Coverage is measured in one instrumented build: `cargo test`,
   then `maturin develop` and `pytest`, then one report. The bindings must reach 100 % of lines
-  and functions, except for the wrapper functions that PyO3's `#[pymethods]` macro generates
-  (names with `__pymethod_`) and never calls for frozen classes; `scripts/check_py_coverage.py`
-  applies this one exception. All other crates keep the plain `cargo llvm-cov` gate.
+  and functions, except for the wrapper functions that PyO3's `#[pyclass]` and `#[pymethods]`
+  macros generate (names with `__pymethod_`) and never call for frozen classes, and lines where
+  only such wrappers start; `scripts/check_py_coverage.py` applies this one exception. All other crates keep the plain `cargo llvm-cov` gate.
 
 ## Consequences
 - CI builds and tests the package on Linux and macOS.

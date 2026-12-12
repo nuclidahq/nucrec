@@ -124,17 +124,14 @@ fn model_dict<'py>(py: Python<'py>, m: &ModelInfo) -> PyResult<Bound<'py, PyDict
     d.set_item("id", m.id)?;
     d.set_item("name", m.name)?;
     d.set_item("reference", m.reference)?;
-    let params = m
-        .parameters
-        .iter()
-        .map(|p| {
-            let pd = PyDict::new(py);
-            pd.set_item("name", p.name)?;
-            pd.set_item("unit", p.unit)?;
-            pd.set_item("description", p.description)?;
-            Ok(pd)
-        })
-        .collect::<PyResult<Vec<_>>>()?;
+    let mut params = Vec::with_capacity(m.parameters.len());
+    for p in m.parameters {
+        let pd = PyDict::new(py);
+        pd.set_item("name", p.name)?;
+        pd.set_item("unit", p.unit)?;
+        pd.set_item("description", p.description)?;
+        params.push(pd);
+    }
     d.set_item("parameters", params)?;
     Ok(d)
 }
@@ -230,7 +227,8 @@ impl PyConstantTemperature {
 
 /// Native part of the `nucrec` package.
 #[pymodule]
-fn _nucrec(m: &Bound<'_, PyModule>) -> PyResult<()> {
+#[pyo3(name = "_nucrec")]
+fn nucrec_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
     m.add_class::<PyNuclide>()?;
     m.add_class::<PyConstantTemperature>()?;

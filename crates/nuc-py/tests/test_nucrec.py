@@ -27,6 +27,10 @@ def test_nuclide_from_name_and_za():
     assert str(am) == "Am242m"
     assert am != fe
     assert fe < am
+    assert fe <= am and am > fe and am >= fe and fe <= fe
+    assert fe != "Fe56" and not fe == 26056  # other types are never equal
+    with pytest.raises(TypeError):
+        fe < 26056  # noqa: B015 - no order with other types
     assert len({fe, Nuclide("Fe-56"), am}) == 2
 
 
