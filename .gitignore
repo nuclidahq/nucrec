@@ -2,3 +2,8 @@
 *.profraw
 *.profdata
 lcov.info
+.venv/
+__pycache__/
+*.so
+*.pyd
+.pytest_cache/

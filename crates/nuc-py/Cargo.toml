@@ -1,0 +1,25 @@
+[package]
+name = "nuc-py"
+description = "Python bindings for nucrec."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "_nucrec"
+crate-type = ["cdylib"]
+# Tested from Python (tests/), with coverage measured through the built module.
+test = false
+doctest = false
+bench = false
+
+[dependencies]
+nuc-core.workspace = true
+nuc-ld.workspace = true
+pyo3 = { workspace = true }
+
+[lints]
+workspace = true

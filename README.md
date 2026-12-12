@@ -19,6 +19,20 @@ cargo run -p nuc-cli -- particles --json
 cargo run -p nuc-cli -- models
 ```
 
+Python (needs a virtual environment with `maturin`):
+
+```bash
+maturin develop -m crates/nuc-py/Cargo.toml
+```
+
+```python
+import nucrec
+
+fe = nucrec.Nuclide("Fe56")
+ctm = nucrec.ConstantTemperature(fe, temperature_mev=(1.3, 0.05), e0_mev=0.4, sigma2=9.0)
+print(ctm.total(5.0))  # level density at Ex = 5 MeV, in 1/MeV
+```
+
 ## Layout
 
 | Path | Content |
@@ -26,6 +40,8 @@ cargo run -p nuc-cli -- models
 | `crates/nuc-core` | Units, CODATA 2022 constants, elements, nuclides, particles, spin/parity, parameters with uncertainty, model metadata and catalog |
 | `crates/nuc-ld` | `LevelDensity` trait, its contract tests, constant-temperature model |
 | `crates/nuc-cli` | The `nuclide` command |
+| `crates/nuc-py` | Python package `nucrec` (PyO3, maturin) |
+| `scripts/` | Development tools (Python-binding coverage gate) |
 | `docs/` | Specification, plan, architecture decision records |
 
 - [Specification](docs/SPEC.md)

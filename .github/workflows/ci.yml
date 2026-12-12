@@ -58,6 +58,36 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo doc --workspace --no-deps
 
+  python:
+    # Build the Python package with maturin and run its tests.
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m venv .venv
+      - run: .venv/bin/pip install "maturin>=1.9,<2" "pytest>=8"
+      - run: .venv/bin/maturin develop -m crates/nuc-py/Cargo.toml
+        env:
+          VIRTUAL_ENV: ${{ github.workspace }}/.venv
+      - run: .venv/bin/pytest crates/nuc-py/tests
+
+  bench:
+    # Run each benchmark once, so that they keep building and working. Timings on shared CI
+    # machines are not compared.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo bench --workspace --benches -- --test
+
   coverage:
     runs-on: ubuntu-latest
     steps:
@@ -67,15 +97,27 @@ jobs:
           components: llvm-tools-preview
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@cargo-llvm-cov
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m venv .venv && .venv/bin/pip install "maturin>=1.9,<2" "pytest>=8"
       # 100 % line and function coverage is required (see docs/adr/0005-testing-and-coverage.md).
-      # main.rs only connects the CLI library to the process; it is tested end-to-end in
-      # crates/nuc-cli/tests/binary.rs.
-      - run: >
-          cargo llvm-cov --workspace
-          --ignore-filename-regex 'main\.rs$'
-          --fail-under-lines 100
-          --fail-under-functions 100
-          --lcov --output-path lcov.info
+      # Rust tests and the Python tests run in one instrumented build. main.rs only connects the
+      # CLI library to the process; it is tested end-to-end in crates/nuc-cli/tests/binary.rs.
+      - name: Run Rust and Python tests with coverage
+        env:
+          VIRTUAL_ENV: ${{ github.workspace }}/.venv
+        run: |
+          source <(cargo llvm-cov show-env --export-prefix)
+          cargo llvm-cov clean --workspace
+          cargo test --workspace
+          .venv/bin/maturin develop -m crates/nuc-py/Cargo.toml
+          .venv/bin/pytest crates/nuc-py/tests
+          cargo llvm-cov report --ignore-filename-regex '(main\.rs|nuc-py/)' \
+            --fail-under-lines 100 --fail-under-functions 100
+          cargo llvm-cov report --ignore-filename-regex 'main\.rs$' --lcov --output-path lcov.info
+      # The bindings: same gate, without the wrappers PyO3 generates and never calls.
+      - run: python -I scripts/check_py_coverage.py lcov.info crates/nuc-py/src
       - uses: actions/upload-artifact@v4
         with:
           name: lcov

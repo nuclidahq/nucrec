@@ -85,6 +85,71 @@ pub const HELION_MASS_U: f64 = 3.014_932_246_932;
 /// Alpha particle mass in atomic mass units u.
 pub const ALPHA_MASS_U: f64 = 4.001_506_179_129;
 
+/// A named constant with its standard uncertainty and unit, for display (CLI, Python).
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize)]
+pub struct NamedConstant {
+    /// Readable name.
+    pub name: &'static str,
+    /// Value.
+    pub value: f64,
+    /// Standard uncertainty; 0 for exact values and values derived from exact values only.
+    pub uncertainty: f64,
+    /// Unit, or `""` for a dimensionless constant.
+    pub unit: &'static str,
+}
+
+macro_rules! named {
+    ($name:expr, $value:expr, $unc:expr, $unit:expr $(,)?) => {
+        NamedConstant {
+            name: $name,
+            value: $value,
+            uncertainty: $unc,
+            unit: $unit,
+        }
+    };
+}
+
+/// The main constants used, in MeV and fm units.
+pub static TABLE: &[NamedConstant] = &[
+    named!("hbar c", HBAR_C_MEV_FM, 0.0, "MeV fm"),
+    named!(
+        "fine-structure constant",
+        FINE_STRUCTURE,
+        FINE_STRUCTURE_UNC,
+        "",
+    ),
+    named!("e^2/(4 pi eps0)", COULOMB_MEV_FM, 0.0, "MeV fm"),
+    named!("Boltzmann constant", BOLTZMANN_MEV_PER_K, 0.0, "MeV/K"),
+    named!(
+        "atomic mass unit",
+        ATOMIC_MASS_UNIT_MEV,
+        ATOMIC_MASS_UNIT_MEV_UNC,
+        "MeV",
+    ),
+    named!(
+        "electron mass",
+        ELECTRON_MASS_MEV,
+        ELECTRON_MASS_MEV_UNC,
+        "MeV",
+    ),
+    named!(
+        "neutron mass",
+        NEUTRON_MASS_MEV,
+        NEUTRON_MASS_MEV_UNC,
+        "MeV",
+    ),
+    named!("proton mass", PROTON_MASS_MEV, PROTON_MASS_MEV_UNC, "MeV"),
+    named!(
+        "deuteron mass",
+        DEUTERON_MASS_MEV,
+        DEUTERON_MASS_MEV_UNC,
+        "MeV",
+    ),
+    named!("triton mass", TRITON_MASS_MEV, TRITON_MASS_MEV_UNC, "MeV"),
+    named!("helion mass", HELION_MASS_MEV, HELION_MASS_MEV_UNC, "MeV"),
+    named!("alpha mass", ALPHA_MASS_MEV, ALPHA_MASS_MEV_UNC, "MeV"),
+];
+
 #[cfg(test)]
 mod tests {
     //! Physics checks: each test compares a constant with an independent relation or a
@@ -180,5 +245,16 @@ mod tests {
         for r in rel {
             assert!(r > 0.0 && r < 1.0e-9, "relative uncertainty {r}");
         }
+    }
+
+    #[test]
+    fn table_names_are_unique_and_uncertainties_valid() {
+        for (i, c) in TABLE.iter().enumerate() {
+            assert!(TABLE[..i].iter().all(|d| d.name != c.name), "{}", c.name);
+            assert!(c.value.is_finite() && c.uncertainty >= 0.0, "{}", c.name);
+        }
+        let hbarc = TABLE.iter().find(|c| c.name == "hbar c").unwrap();
+        assert!((hbarc.value - HBAR_C_MEV_FM).abs() < f64::EPSILON * 200.0);
+        assert_eq!(TABLE.len(), 12);
     }
 }
