@@ -78,12 +78,25 @@ impl Particle {
         self.a() - self.z()
     }
 
-    /// Ground-state spin.
+    /// Ground-state spin. For the photon this is 1, but a massless particle has only
+    /// 2 of the 2J + 1 projections: use [`Particle::spin_states`] for statistical weights.
     pub const fn spin(self) -> Spin {
         match self {
             Self::Neutron | Self::Proton | Self::Triton | Self::Helion => Spin::from_two_j(1),
             Self::Photon | Self::Deuteron => Spin::integer(1),
             Self::Alpha => Spin::integer(0),
+        }
+    }
+
+    /// Number of spin states, the factor g in the statistical weight of the particle
+    /// (for example in detailed balance). It is 2J + 1 for the massive particles, and 2 for
+    /// the photon: a massless spin-1 particle has only the two helicities ±1, as there is
+    /// no rest frame for a longitudinal state (Blatt and Weisskopf, *Theoretical Nuclear
+    /// Physics*, Wiley, 1952).
+    pub const fn spin_states(self) -> u32 {
+        match self {
+            Self::Photon => 2,
+            _ => self.spin().multiplicity(),
         }
     }
 
@@ -166,6 +179,24 @@ mod tests {
             assert_eq!(p.parity(), parity, "{p}");
         }
         assert_eq!(Particle::ALL.len(), 7);
+    }
+
+    /// Statistical weights g: n, p, t, h 2 (spin ½); d 3 (spin 1); α 1 (spin 0); γ 2 (two
+    /// helicities, the factor 2 in the Planck formula for black-body radiation).
+    #[test]
+    fn spin_states() {
+        let expected = [
+            (Particle::Photon, 2),
+            (Particle::Neutron, 2),
+            (Particle::Proton, 2),
+            (Particle::Deuteron, 3),
+            (Particle::Triton, 2),
+            (Particle::Helion, 2),
+            (Particle::Alpha, 1),
+        ];
+        for (p, g) in expected {
+            assert_eq!(p.spin_states(), g, "{p}");
+        }
     }
 
     #[test]

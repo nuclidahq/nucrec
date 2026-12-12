@@ -134,13 +134,14 @@ impl Energy {
     pub const fn mev(v: f64) -> Self {
         Self(v)
     }
-    /// Energy from a value in keV.
+    /// Energy from a value in keV. Division by the exact 10³ rounds once; multiplication by
+    /// 10⁻³, which has no exact binary form, can round twice.
     pub const fn kev(v: f64) -> Self {
-        Self(v * 1.0e-3)
+        Self(v / 1.0e3)
     }
-    /// Energy from a value in eV.
+    /// Energy from a value in eV (one rounding, as for [`Energy::kev`]).
     pub const fn ev(v: f64) -> Self {
-        Self(v * 1.0e-6)
+        Self(v / 1.0e6)
     }
     /// Value in MeV.
     pub const fn as_mev(self) -> f64 {
@@ -203,6 +204,10 @@ mod tests {
     fn energy_unit_conversions() {
         assert_eq!(Energy::mev(2.0).as_mev(), 2.0);
         assert_eq!(Energy::kev(2500.0).as_mev(), 2.5);
+        // IEEE 754 division is correctly rounded, so k keV is the double nearest to k·10⁻³
+        // MeV. 9 · fl(10⁻³) and 5 · fl(10⁻⁶) are not.
+        assert_eq!(Energy::kev(9.0).as_mev(), 9.0e-3);
+        assert_eq!(Energy::ev(5.0).as_mev(), 5.0e-6);
         assert!((Energy::ev(0.0253).as_mev() - 2.53e-8).abs() < 1.0e-20);
         assert!((Energy::mev(1.5).as_kev() - 1500.0).abs() < 1.0e-9);
         assert!((Energy::mev(1.5).as_ev() - 1.5e6).abs() < 1.0e-6);

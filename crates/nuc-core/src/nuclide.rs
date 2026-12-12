@@ -9,11 +9,19 @@ use std::str::FromStr;
 /// Largest isomer number that a [`Nuclide`] can hold.
 pub const MAX_ISOMER: u32 = 9;
 
+/// Largest mass number that a [`Nuclide`] can hold.
+///
+/// The heaviest known nuclide is ²⁹⁴Og. The bound is far past that and past the neutron drip
+/// lines that mass models predict for Z ≤ 120 (Erler et al., Nature 486 (2012) 509). It keeps
+/// A below 1000, so that [`Nuclide::za`] = 1000 Z + A can not mix A into Z or overflow.
+pub const MAX_MASS_NUMBER: u32 = 500;
+
 /// A nuclide: atomic number Z, mass number A and isomer number (0 = ground state).
 ///
 /// A `Nuclide` is only an identifier. It holds no masses or levels; those come from data
 /// sources.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(try_from = "RawNuclide")]
 pub struct Nuclide {
     z: u32,
     a: u32,
@@ -25,10 +33,10 @@ impl Nuclide {
     ///
     /// # Errors
     /// - [`CoreError::InvalidAtomicNumber`] if Z is not in `1..=118`;
-    /// - [`CoreError::InvalidMassNumber`] if A < Z.
+    /// - [`CoreError::InvalidMassNumber`] if A < Z or A > [`MAX_MASS_NUMBER`].
     pub fn new(z: u32, a: u32) -> Result<Self, CoreError> {
         element::symbol(z)?;
-        if a < z {
+        if a < z || a > MAX_MASS_NUMBER {
             return Err(CoreError::InvalidMassNumber { z, a });
         }
         Ok(Self { z, a, isomer: 0 })
@@ -82,6 +90,25 @@ impl Nuclide {
     }
 }
 
+/// The serialized form of a [`Nuclide`]. Deserialization goes through
+/// [`Nuclide::new`] and [`Nuclide::with_isomer`], so that a file can not make a nuclide that
+/// breaks their rules.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawNuclide {
+    z: u32,
+    a: u32,
+    isomer: u32,
+}
+
+impl TryFrom<RawNuclide> for Nuclide {
+    type Error = CoreError;
+
+    fn try_from(raw: RawNuclide) -> Result<Self, Self::Error> {
+        Nuclide::new(raw.z, raw.a)?.with_isomer(raw.isomer)
+    }
+}
+
 impl fmt::Display for Nuclide {
     /// Formats as `Fe56`, `Am242m` (first isomer) or `Ta180m2` (second isomer).
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -97,7 +124,8 @@ impl fmt::Display for Nuclide {
 impl FromStr for Nuclide {
     type Err = CoreError;
 
-    /// Reads `Fe56`, `fe56`, `Fe-56`, `56Fe`, `Am242m`, `Am242m1`, `Ta180m2`.
+    /// Reads `Fe56`, `fe56`, `Fe-56`, `56Fe`, `Am242m`, `Am242m1`, `Ta180m2`. The ground
+    /// state has no suffix: `Fe56m0` is not valid, so that each nuclide has one name.
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let bad = || CoreError::InvalidNuclide(s.to_string());
         let text = s.trim();
@@ -128,6 +156,7 @@ impl FromStr for Nuclide {
             "m" => 1,
             other => other
                 .strip_prefix('m')
+                .filter(|k| !k.starts_with('0'))
                 .and_then(|k| k.parse().ok())
                 .ok_or_else(bad)?,
         };
@@ -169,6 +198,15 @@ mod tests {
             Err(CoreError::InvalidMassNumber { z: 26, a: 20 })
         );
         assert_eq!(fe56().with_isomer(10), Err(CoreError::InvalidIsomer(10)));
+        assert_eq!(
+            Nuclide::new(118, 501),
+            Err(CoreError::InvalidMassNumber { z: 118, a: 501 })
+        );
+        // The bound must admit the heaviest nuclide known, ²⁹⁴Og
+        // (Oganessian et al., Phys. Rev. C 74 (2006) 044602).
+        assert!(Nuclide::new(118, 294).is_ok());
+        let max = Nuclide::new(118, MAX_MASS_NUMBER).unwrap();
+        assert_eq!(max.za(), 118_500);
     }
 
     #[test]
@@ -219,6 +257,9 @@ mod tests {
             "Fe56x",
             "Fe56mx",
             "Fe56m10",
+            "Fe56m0",
+            "Am242m01",
+            "Fe501",
             "Fe-",
             "F3e56",
             "56Fe7",
@@ -266,7 +307,26 @@ mod tests {
 
     #[test]
     fn serde_round_trip() {
-        let json = serde_json::to_string(&fe56()).unwrap();
-        assert_eq!(serde_json::from_str::<Nuclide>(&json).unwrap(), fe56());
+        let ta = Nuclide::new(73, 180).unwrap().with_isomer(2).unwrap();
+        for n in [fe56(), ta] {
+            let json = serde_json::to_string(&n).unwrap();
+            assert_eq!(serde_json::from_str::<Nuclide>(&json).unwrap(), n);
+        }
+    }
+
+    /// A file can not make a nuclide that [`Nuclide::new`] would refuse.
+    #[test]
+    fn deserialize_checks_the_rules() {
+        let cases = [
+            (r#"{"z":26,"a":20,"isomer":0}"#, "A = 20"),
+            (r#"{"z":0,"a":1,"isomer":0}"#, "Z = 0"),
+            (r#"{"z":26,"a":56,"isomer":10}"#, "isomer number 10"),
+            (r#"{"z":26,"a":56}"#, "missing field"),
+            (r#"{"z":26,"a":56,"isomer":0,"x":1}"#, "unknown field"),
+        ];
+        for (json, needle) in cases {
+            let err = serde_json::from_str::<Nuclide>(json).unwrap_err();
+            assert!(err.to_string().contains(needle), "{json}: {err}");
+        }
     }
 }
